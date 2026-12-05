@@ -1,3 +1,5 @@
+#include <span>
+
 #include <glad/glad.h>
 
 #include "graphics/render/ChunkRenderer.hpp"
@@ -34,7 +36,7 @@ void ChunkRenderer::draw(const ivec4s& viewport) noexcept
 
 void ChunkRenderer::prepareChunks(const ivec4s& extents) noexcept
 {
-    const auto& chunks = m_tilePlane->chunks;
+    std::span<const TilePlane::Chunk> chunks = m_tilePlane->chunks;
 
     if (chunks.empty())
         return;

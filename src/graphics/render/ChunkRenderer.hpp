@@ -8,7 +8,7 @@ class ChunkRenderer:
     public Drawable
 {
 public:
-    ChunkRenderer(const TilePlane& layer) noexcept;
+    ChunkRenderer(const TilePlane& plane) noexcept;
     ~ChunkRenderer();
 
     void draw(const ivec4s& viewport) noexcept override;

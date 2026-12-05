@@ -46,7 +46,7 @@ struct FileHeader
 };
 
 
-struct TilePlane
+struct TilePlaneEntry
 {
     uint32_t chunks;
     uint32_t vertices;
@@ -152,14 +152,14 @@ bool BinaryLoader::save(const BinaryLoader::Data& data) const noexcept
     if (!try_write_data<FileHeader>(&header, 1, fp))
         return false;
 
-    TilePlane plane;
+    TilePlaneEntry plane;
     { // Background
         plane.chunks   = static_cast<uint32_t>(data.background.chunks.size());
         plane.vertices = static_cast<uint32_t>(data.background.vertices.size());
         plane.indices  = static_cast<uint32_t>(data.background.indices.size());
         plane.texture  = static_cast<uint32_t>(data.background.texture.size());
 
-        if (!try_write_data<TilePlane>(&plane, 1, fp))
+        if (!try_write_data<TilePlaneEntry>(&plane, 1, fp))
             return false;
 
         if (!try_write_data<char>(data.background.texture.data(), data.background.texture.size(), fp))
@@ -195,7 +195,7 @@ bool BinaryLoader::save(const BinaryLoader::Data& data) const noexcept
         plane.indices  = static_cast<uint32_t>(data.foreground.indices.size());
         plane.texture  = static_cast<uint32_t>(data.foreground.texture.size());
 
-        if (!try_write_data<TilePlane>(&plane, 1, fp))
+        if (!try_write_data<TilePlaneEntry>(&plane, 1, fp))
             return false;
 
         if (!try_write_data<char>(data.foreground.texture.data(), data.foreground.texture.size(), fp))
@@ -359,9 +359,9 @@ std::unique_ptr<BinaryLoader::Data> BinaryLoader::load() const noexcept
     binaryData->tileSize.x = header.tileWidth;
     binaryData->tileSize.y = header.tileHeight;
 
-    TilePlane plane;
+    TilePlaneEntry plane;
 
-    if (!try_read_data<TilePlane>(&plane, 1, fp))
+    if (!try_read_data<TilePlaneEntry>(&plane, 1, fp))
         return {};
 
     auto& background = binaryData->background;
@@ -397,7 +397,7 @@ std::unique_ptr<BinaryLoader::Data> BinaryLoader::load() const noexcept
 
     if (header.tilePlaneCount > 0)
     { // Foreground
-        if (!try_read_data<TilePlane>(&plane, 1, fp))
+        if (!try_read_data<TilePlaneEntry>(&plane, 1, fp))
             return {};
 
         auto& foreground = binaryData->foreground;
