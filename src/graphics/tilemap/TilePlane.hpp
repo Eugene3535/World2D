@@ -25,6 +25,6 @@ struct TilePlane
     };
 
     std::vector<Chunk> chunks;
-    ivec2s size;     // in chunks
-    ivec2s tileSize; // in pixels
+    ivec2s             size;     // in chunks
+    ivec2s             tileSize; // in pixels
 };

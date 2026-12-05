@@ -205,8 +205,8 @@ bool BinaryLoader::save(const BinaryLoader::Data& data) const noexcept
             return false;
     }
 
-    std::span<const TmxObject> objects        = data.objects;
-    size_t                     writtenObjects = 0;
+    std::span<const TmxLoader::Object> objects        = data.objects;
+    size_t                             writtenObjects = 0;
 
     for (const auto& object : objects)
     {
@@ -418,8 +418,8 @@ std::unique_ptr<BinaryLoader::Data> BinaryLoader::load() const noexcept
         return binaryData;
 
     binaryData->objects.resize(static_cast<uint32_t>(header.objects));
-    std::span<TmxObject> objects     = binaryData->objects;
-    size_t               readObjects = 0;
+    std::span<TmxLoader::Object> objects     = binaryData->objects;
+    size_t                       readObjects = 0;
 
     for (auto& object : objects)
     {

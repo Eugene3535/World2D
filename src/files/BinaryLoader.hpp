@@ -2,7 +2,7 @@
 
 #include <memory>
 
-#include "files/TmxData.hpp"
+#include "files/TmxLoader.hpp"
 
 
 class BinaryLoader final
@@ -31,7 +31,7 @@ public:
         ivec2s    mapSize;
         ivec2s    tileSize;
 
-        std::vector<TmxObject> objects;
+        std::vector<TmxLoader::Object> objects;
     };
 
     BinaryLoader(const std::string& filename) noexcept;

@@ -13,6 +13,7 @@
 #include "game/ui/HeadUpDisplay.hpp"
 #include "game/window/MainWindow.hpp"
 #include "graphics/camera/View.hpp"
+#include "graphics/render/ChunkRenderer.hpp"
 #include "graphics/tilemap/TileMap.hpp"
 
 // just for sprite example
@@ -50,7 +51,9 @@ void MainLoop::operator()(Game& game) noexcept
     if (!tilemap.open())
         return;
 
-    auto objects = tilemap.getObjects();
+    ChunkRenderer background(tilemap.getBackground());
+    ChunkRenderer foreground(tilemap.getForeground());
+    auto          objects = tilemap.getObjects();
 
     const GLuint program = game.glResources.getProgram("sprite");
     glUseProgram(program);
@@ -117,8 +120,8 @@ void MainLoop::operator()(Game& game) noexcept
                                     static_cast<int>(position.x) + windowSize.x,
                                     static_cast<int>(position.y) + windowSize.y};
 
-        tilemap.drawBackground(viewport);
-        tilemap.drawForeground(viewport);
+        background.draw(viewport);
+        foreground.draw(viewport);
 
         ImGui_ImplOpenGL3_NewFrame();
         ImGui_ImplGlfw_NewFrame();

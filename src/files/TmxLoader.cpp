@@ -9,10 +9,6 @@
 #include "files/TmxLoader.hpp"
 
 
-TmxLoader::TmxLoader() noexcept = default;
-TmxLoader::~TmxLoader()         = default;
-
-
 bool TmxLoader::loadFromFile(const std::string& filename) noexcept
 {
     const auto filepath = FileProvider::findPathToFile(filename);
@@ -21,18 +17,18 @@ bool TmxLoader::loadFromFile(const std::string& filename) noexcept
         return false;
 
     const size_t dot = filename.rfind('.');
-    m_name           = (dot == std::string::npos) ? filename : filename.substr(0, dot);
+    name             = (dot == std::string::npos) ? filename : filename.substr(0, dot);
 
     auto                 document = std::make_unique<rapidxml::xml_document<char>>();
     rapidxml::file<char> xmlFile(filepath.string().c_str());
     document->parse<0>(xmlFile.data());
     const auto* mapNode = document->first_node("map");
 
-    if (!m_layers.empty())
-        m_layers.clear();
+    if (!layers.empty())
+        layers.clear();
 
-    if (!m_objects.empty())
-        m_objects.clear();
+    if (!objects.empty())
+        objects.clear();
 
     const auto* mapW  = mapNode->first_attribute("width");
     const auto* mapH  = mapNode->first_attribute("height");
@@ -44,8 +40,8 @@ bool TmxLoader::loadFromFile(const std::string& filename) noexcept
     const int32_t tileWidth  = tileW ? std::atoi(tileW->value()) : 0;
     const int32_t tileHeight = tileH ? std::atoi(tileH->value()) : 0;
 
-    m_mapSize  = {mapWidth, mapHeight};
-    m_tileSize = {tileWidth, tileHeight};
+    mapSize  = {mapWidth, mapHeight};
+    tileSize = {tileWidth, tileHeight};
 
     if (!loadTilesets(static_cast<const void*>(mapNode)))
         return false;
@@ -57,36 +53,6 @@ bool TmxLoader::loadFromFile(const std::string& filename) noexcept
         return false;
 
     return true;
-}
-
-
-std::string_view TmxLoader::getName() const noexcept
-{
-    return m_name;
-}
-
-
-const std::list<TmxLoader::Layer>& TmxLoader::getLayers() const noexcept
-{
-    return m_layers;
-}
-
-
-std::span<const TmxObject> TmxLoader::getObjects() const noexcept
-{
-    return m_objects;
-}
-
-
-ivec2s TmxLoader::getMapSize() const noexcept
-{
-    return m_mapSize;
-}
-
-
-ivec2s TmxLoader::getTileSize() const noexcept
-{
-    return m_tileSize;
 }
 
 
@@ -107,13 +73,14 @@ bool TmxLoader::loadTilesets(const void* rootNode) noexcept
         if (!source)
             continue;
 
-        const auto filename = std::filesystem::path(source->value()).filename().string();
-        const auto filepath = FileProvider::findPathToFile(filename);
+        const auto      filename = std::filesystem::path(source->value()).filename().string();
+        const auto      filepath = FileProvider::findPathToFile(filename);
+        std::error_code ec;
 
-        if (!std::filesystem::exists(filepath))
+        if (!std::filesystem::exists(filepath, ec))
             return false;
 
-        auto& tileset = m_tilesets.emplace_back();
+        auto& tileset = tilesets.emplace_back();
 
         tileset.filename = filename;
         auto* tileCount  = tilesetNode->first_attribute("tilecount");
@@ -125,13 +92,13 @@ bool TmxLoader::loadTilesets(const void* rootNode) noexcept
         tileset.rows      = (!tileCount || !columns) ? 0 : tileset.tileCount / tileset.columns;
         tileset.firstGID  = firstGID ? atoi(firstGID->value()) : 0;
 
-        tileset.width  = tileset.columns * m_tileSize.x;
-        tileset.height = tileset.rows * m_tileSize.y;
+        tileset.width  = tileset.columns * tileSize.x;
+        tileset.height = tileset.rows * tileSize.y;
 
         tilesetNode = tilesetNode->next_sibling("tileset");
     }
 
-    return (!m_tilesets.empty());
+    return (!tilesets.empty());
 }
 
 
@@ -148,7 +115,7 @@ bool TmxLoader::loadTileLayers(const void* rootNode) noexcept
         if (tileNums.empty())
             return false;
 
-        auto& layer = m_layers.emplace_back();
+        auto& layer = layers.emplace_back();
 
         if (auto* name = layerNode->first_attribute("name"); name)
             layer.name = std::string(name->value(), name->value_size());
@@ -157,15 +124,15 @@ bool TmxLoader::loadTileLayers(const void* rootNode) noexcept
         const int32_t minTile   = *tileRange.first;
         const int32_t maxTile   = *tileRange.second;
 
-        auto currentTileset = std::find_if(m_tilesets.begin(),
-                                           m_tilesets.end(),
+        auto currentTileset = std::find_if(tilesets.begin(),
+                                           tilesets.end(),
                                            [minTile, maxTile](const TmxLoader::Tileset& ts)
                                            {
                                                return minTile >= (ts.firstGID - 1) &&
                                                       maxTile <= (ts.firstGID + ts.tileCount);
                                            });
 
-        if (currentTileset == m_tilesets.end())
+        if (currentTileset == tilesets.end())
             return false;
 
         layer.tileset = &*currentTileset;
@@ -174,7 +141,7 @@ bool TmxLoader::loadTileLayers(const void* rootNode) noexcept
         layerNode = layerNode->next_sibling("layer");
     }
 
-    return (!m_layers.empty());
+    return (!layers.empty());
 }
 
 
@@ -188,7 +155,7 @@ bool TmxLoader::loadObjects(const void* rootNode) noexcept
         for (auto* objectNode = objectGroupNode->first_node("object"); objectNode != nullptr;
              objectNode       = objectNode->next_sibling("object"))
         {
-            auto& object = m_objects.emplace_back();
+            auto& object = objects.emplace_back();
 
             for (auto attribute = objectNode->first_attribute(); attribute != nullptr;
                  attribute      = attribute->next_attribute())
@@ -267,7 +234,7 @@ bool TmxLoader::loadObjects(const void* rootNode) noexcept
         }
     }
 
-    return (!m_objects.empty());
+    return (!objects.empty());
 }
 
 

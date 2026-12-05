@@ -1,9 +1,11 @@
 #pragma once
 
 #include <list>
-#include <span>
+#include <string>
+#include <variant>
+#include <vector>
 
-#include "files/TmxData.hpp"
+#include <cglm/struct/ivec2.h>
 
 
 class TmxLoader final
@@ -27,28 +29,35 @@ public:
         std::vector<uint32_t> tiles;
     };
 
-    TmxLoader() noexcept;
-    ~TmxLoader();
+    struct Object
+    {
+        struct Property
+        {
+            std::string                                 name;
+            std::variant<bool, int, float, std::string> value;
+        };
+
+        std::string name;
+        std::string type;
+        ivec2s      position;
+        ivec2s      size;
+
+        std::vector<Property> properties;
+    };
+
 
     bool loadFromFile(const std::string& filename) noexcept;
 
-    std::string_view           getName() const noexcept;
-    const std::list<Layer>&    getLayers() const noexcept;
-    std::span<const TmxObject> getObjects() const noexcept;
-    ivec2s                     getMapSize() const noexcept;
-    ivec2s                     getTileSize() const noexcept;
+    std::string         name;
+    std::list<Layer>    layers;
+    std::list<Tileset>  tilesets;
+    std::vector<Object> objects;
+    ivec2s              mapSize;
+    ivec2s              tileSize;
 
 private:
     bool                  loadTilesets(const void* rootNode) noexcept;
     bool                  loadTileLayers(const void* rootNode) noexcept;
     bool                  loadObjects(const void* rootNode) noexcept;
     std::vector<uint32_t> parseCSV(const void* node) noexcept;
-
-    std::string            m_name;
-    std::list<Layer>       m_layers;
-    std::list<Tileset>     m_tilesets;
-    std::vector<TmxObject> m_objects;
-
-    ivec2s m_mapSize;
-    ivec2s m_tileSize;
 };

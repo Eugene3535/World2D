@@ -26,9 +26,7 @@ struct BufferData
 
 TileMap::TileMap(const std::string& locationName) noexcept :
     Transform2D(),
-    m_locationName(locationName),
-    m_backgroundRenderer(m_background),
-    m_foregroundRenderer(m_foreground)
+    m_locationName(locationName)
 {
     assert(!locationName.empty());
     assert(m_locationName.find_first_of("\\/") == std::string::npos);
@@ -57,9 +55,7 @@ bool TileMap::open() noexcept
 
     if (fs::exists(binFile, ec))
     {
-        auto binaryLoader = std::make_unique<BinaryLoader>(fileName);
-
-        if (openFromFile(binaryLoader.get()))
+        if (openFromFile(fileName))
             return true;
     }
 
@@ -71,19 +67,14 @@ bool TileMap::open() noexcept
     if (!tmxLoader.loadFromFile(fileName))
         return false;
 
-    m_mapSize  = tmxLoader.getMapSize();
-    m_tileSize = tmxLoader.getTileSize();
+    m_mapSize  = tmxLoader.mapSize;
+    m_tileSize = tmxLoader.tileSize;
 
     if (!loadTextures(tmxLoader))
         return false;
 
     loadGraphics(tmxLoader);
-
-    if (auto objects = tmxLoader.getObjects(); !objects.empty())
-    {
-        m_objects.reserve(objects.size());
-        m_objects.assign(objects.begin(), objects.end());
-    }
+    m_objects.swap(tmxLoader.objects);
 
     return m_isLoaded;
 }
@@ -100,15 +91,15 @@ bool TileMap::save() noexcept
 }
 
 
-void TileMap::drawBackground(const ivec4s& viewport) noexcept
+const TilePlane& TileMap::getBackground() const noexcept
 {
-    m_backgroundRenderer.draw(viewport);
+    return m_background;
 }
 
 
-void TileMap::drawForeground(const ivec4s& viewport) noexcept
+const TilePlane& TileMap::getForeground() const noexcept
 {
-    m_foregroundRenderer.draw(viewport);
+    return m_foreground;
 }
 
 
@@ -124,15 +115,16 @@ ivec2s TileMap::getTileSize() const noexcept
 }
 
 
-std::span<struct TmxObject> TileMap::getObjects() noexcept
+std::span<TmxLoader::Object> TileMap::getObjects() noexcept
 {
     return m_objects;
 }
 
 
-bool TileMap::openFromFile(const BinaryLoader* loader) noexcept
+bool TileMap::openFromFile(const std::string& fileName) noexcept
 {
-    const auto binaryData = loader->load();
+    BinaryLoader binaryLoader(fileName);
+    auto         binaryData = binaryLoader.load();
 
     if (!binaryData)
         return false;
@@ -169,8 +161,8 @@ bool TileMap::openFromFile(const BinaryLoader* loader) noexcept
     m_foreground.EBO = buffers[3];
 
     m_background.chunks.resize(binaryData->background.chunks.size());
-    m_background.size.x = chunksX;
-    m_background.size.y = chunksY;
+    m_background.size.x   = chunksX;
+    m_background.size.y   = chunksY;
     m_background.tileSize = m_tileSize;
 
     for (size_t i = 0; i < m_background.chunks.size(); ++i)
@@ -215,8 +207,8 @@ bool TileMap::openFromFile(const BinaryLoader* loader) noexcept
                              GL_DYNAMIC_STORAGE_BIT | GL_MAP_WRITE_BIT | GL_MAP_READ_BIT);
 
         m_foreground.chunks.resize(binaryData->foreground.chunks.size());
-        m_foreground.size.x = chunksX;
-        m_foreground.size.y = chunksY;
+        m_foreground.size.x   = chunksX;
+        m_foreground.size.y   = chunksY;
         m_foreground.tileSize = m_tileSize;
 
         for (size_t i = 0; i < m_foreground.chunks.size(); ++i)
@@ -248,14 +240,7 @@ bool TileMap::openFromFile(const BinaryLoader* loader) noexcept
     m_background.VAO = vertexArrays[0];
     m_foreground.VAO = vertexArrays[1];
 
-    std::span<TmxObject> objects = binaryData->objects;
-
-    if (!objects.empty())
-    {
-        m_objects.reserve(objects.size());
-        m_objects.assign(objects.begin(), objects.end());
-    }
-
+    std::swap(binaryData->objects, m_objects);
     m_isLoaded = true;
 
     return m_isLoaded;
@@ -357,17 +342,17 @@ bool TileMap::saveToFile(const BinaryLoader* saver) noexcept
 
 bool TileMap::loadTextures(const TmxLoader& loader) noexcept
 {
-    const auto& tilePlanes = loader.getLayers();
+    const auto& tileLayers = loader.layers;
 
-    auto planeB = std::find_if(tilePlanes.begin(),
-                               tilePlanes.end(),
+    auto planeB = std::find_if(tileLayers.begin(),
+                               tileLayers.end(),
                                [](const TmxLoader::Layer& plane) -> bool { return plane.name == "Background"; });
 
-    auto planeA = std::find_if(tilePlanes.begin(),
-                               tilePlanes.end(),
+    auto planeA = std::find_if(tileLayers.begin(),
+                               tileLayers.end(),
                                [](const TmxLoader::Layer& plane) -> bool { return plane.name == "Foreground"; });
 
-    if (planeB == tilePlanes.end()) // At least one tile layer must exist.
+    if (planeB == tileLayers.end()) // At least one tile layer must exist.
         return false;
 
     Texture2D* background = Assets->get<Texture2D>(planeB->tileset->filename);
@@ -503,8 +488,8 @@ void TileMap::createBufferData(TilePlane& plane, void* bufferData) noexcept
     }
 
     plane.chunks.swap(chunks);
-    plane.size.x = static_cast<int32_t>(chunksX);
-    plane.size.y = static_cast<int32_t>(chunksY);
+    plane.size.x   = static_cast<int32_t>(chunksX);
+    plane.size.y   = static_cast<int32_t>(chunksY);
     plane.tileSize = m_tileSize;
 }
 
@@ -513,7 +498,7 @@ void TileMap::loadGraphics(const TmxLoader& loader) noexcept
 {
     auto glResources = Assets->getResourceManager();
 
-    const auto& layers  = loader.getLayers();
+    const auto& layers  = loader.layers;
     auto        buffers = glResources->getHandles(GlResourceManager::GLBuffer, 4);
 
     m_background.VBO = buffers[0];

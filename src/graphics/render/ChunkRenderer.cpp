@@ -5,11 +5,9 @@
 #include "graphics/render/ChunkRenderer.hpp"
 
 
-
-ChunkRenderer::ChunkRenderer(const TilePlane& plane) noexcept:
+ChunkRenderer::ChunkRenderer(const TilePlane& plane) noexcept :
     m_tilePlane(&plane)
 {
-
 }
 
 
