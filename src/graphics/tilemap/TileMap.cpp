@@ -15,8 +15,6 @@
 #include "graphics/tilemap/TileMap.hpp"
 #include "graphics/vao/VertexBufferLayout.hpp"
 
-#define MAX_CHUNK_SIZE 64u
-
 
 struct BufferData
 {
@@ -28,7 +26,9 @@ struct BufferData
 
 TileMap::TileMap(const std::string& locationName) noexcept :
     Transform2D(),
-    m_locationName(locationName)
+    m_locationName(locationName),
+    m_backgroundRenderer(m_background),
+    m_foregroundRenderer(m_foreground)
 {
     assert(!locationName.empty());
     assert(m_locationName.find_first_of("\\/") == std::string::npos);
@@ -102,15 +102,13 @@ bool TileMap::save() noexcept
 
 void TileMap::drawBackground(const ivec4s& viewport) noexcept
 {
-    prepareChunks(m_background, viewport);
-    draw(m_background);
+    m_backgroundRenderer.draw(viewport);
 }
 
 
 void TileMap::drawForeground(const ivec4s& viewport) noexcept
 {
-    prepareChunks(m_foreground, viewport);
-    draw(m_foreground);
+    m_foregroundRenderer.draw(viewport);
 }
 
 
@@ -141,8 +139,8 @@ bool TileMap::openFromFile(const BinaryLoader* loader) noexcept
 
     m_mapSize              = binaryData->mapSize;
     m_tileSize             = binaryData->tileSize;
-    const uint32_t chunksX = (m_mapSize.x + MAX_CHUNK_SIZE - 1) / MAX_CHUNK_SIZE;
-    const uint32_t chunksY = (m_mapSize.y + MAX_CHUNK_SIZE - 1) / MAX_CHUNK_SIZE;
+    const uint32_t chunksX = (m_mapSize.x + MAX_CHUNK_SIZE_IN_TILES - 1) / MAX_CHUNK_SIZE_IN_TILES;
+    const uint32_t chunksY = (m_mapSize.y + MAX_CHUNK_SIZE_IN_TILES - 1) / MAX_CHUNK_SIZE_IN_TILES;
 
     { // Textures
         const Texture2D* background = Assets->get<Texture2D>(binaryData->background.texture);
@@ -171,8 +169,9 @@ bool TileMap::openFromFile(const BinaryLoader* loader) noexcept
     m_foreground.EBO = buffers[3];
 
     m_background.chunks.resize(binaryData->background.chunks.size());
-    m_background.width  = chunksX;
-    m_background.height = chunksY;
+    m_background.size.x = chunksX;
+    m_background.size.y = chunksY;
+    m_background.tileSize = m_tileSize;
 
     for (size_t i = 0; i < m_background.chunks.size(); ++i)
     {
@@ -216,8 +215,9 @@ bool TileMap::openFromFile(const BinaryLoader* loader) noexcept
                              GL_DYNAMIC_STORAGE_BIT | GL_MAP_WRITE_BIT | GL_MAP_READ_BIT);
 
         m_foreground.chunks.resize(binaryData->foreground.chunks.size());
-        m_foreground.width  = chunksX;
-        m_foreground.height = chunksY;
+        m_foreground.size.x = chunksX;
+        m_foreground.size.y = chunksY;
+        m_foreground.tileSize = m_tileSize;
 
         for (size_t i = 0; i < m_foreground.chunks.size(); ++i)
         {
@@ -408,8 +408,8 @@ void TileMap::createBufferData(TilePlane& plane, void* bufferData) noexcept
 
     const vec2s ratio = {1.f / static_cast<float>(tileset->width), 1.f / static_cast<float>(tileset->height)};
 
-    const uint32_t chunksX = (m_mapSize.x + MAX_CHUNK_SIZE - 1) / MAX_CHUNK_SIZE;
-    const uint32_t chunksY = (m_mapSize.y + MAX_CHUNK_SIZE - 1) / MAX_CHUNK_SIZE;
+    const uint32_t chunksX = (m_mapSize.x + MAX_CHUNK_SIZE_IN_TILES - 1) / MAX_CHUNK_SIZE_IN_TILES;
+    const uint32_t chunksY = (m_mapSize.y + MAX_CHUNK_SIZE_IN_TILES - 1) / MAX_CHUNK_SIZE_IN_TILES;
 
     std::vector<TilePlane::Chunk> chunks(chunksX * chunksY, {nullptr, 0});
 
@@ -417,11 +417,11 @@ void TileMap::createBufferData(TilePlane& plane, void* bufferData) noexcept
     {
         for (uint32_t j = 0; j < chunksX; ++j)
         {
-            const uint32_t cy = i * MAX_CHUNK_SIZE; // global chunk Y
-            const uint32_t cx = j * MAX_CHUNK_SIZE; // global chunk X
+            const uint32_t cy = i * MAX_CHUNK_SIZE_IN_TILES; // global chunk Y
+            const uint32_t cx = j * MAX_CHUNK_SIZE_IN_TILES; // global chunk X
 
-            const uint32_t chunkHeight = std::min(MAX_CHUNK_SIZE, m_mapSize.y - cy);
-            const uint32_t chunkWidth  = std::min(MAX_CHUNK_SIZE, m_mapSize.x - cx);
+            const uint32_t chunkHeight = std::min(MAX_CHUNK_SIZE_IN_TILES, m_mapSize.y - cy);
+            const uint32_t chunkWidth  = std::min(MAX_CHUNK_SIZE_IN_TILES, m_mapSize.x - cx);
 
             auto* chunk = chunks.data() + i * chunksX + j;
 
@@ -503,8 +503,9 @@ void TileMap::createBufferData(TilePlane& plane, void* bufferData) noexcept
     }
 
     plane.chunks.swap(chunks);
-    plane.width  = chunksX;
-    plane.height = chunksY;
+    plane.size.x = static_cast<int32_t>(chunksX);
+    plane.size.y = static_cast<int32_t>(chunksY);
+    plane.tileSize = m_tileSize;
 }
 
 
@@ -600,104 +601,4 @@ void TileMap::cleanup() noexcept
     memset(&m_foreground, 0, sizeof(m_foreground));
 
     m_isLoaded = false;
-}
-
-
-void TileMap::prepareChunks(TileMap::TilePlane& plane, const ivec4s& extents) noexcept
-{
-    const auto& chunks = plane.chunks;
-
-    if (chunks.empty())
-        return;
-
-    auto& visibleChunks = plane.visibleChunks;
-    visibleChunks.clear();
-
-    if (chunks.size() == 1)
-    {
-        const auto& chunk = chunks[0];
-
-        if (chunk.count)
-            visibleChunks.push_back(chunk);
-
-        return;
-    }
-
-    const int32_t chunkPixelWidth  = MAX_CHUNK_SIZE * m_tileSize.x;
-    const int32_t chunkPixelHeight = MAX_CHUNK_SIZE * m_tileSize.y;
-
-    int32_t left   = extents.x / chunkPixelWidth;
-    int32_t top    = extents.y / chunkPixelHeight;
-    int32_t right  = extents.z / chunkPixelWidth;
-    int32_t bottom = extents.w / chunkPixelHeight;
-
-    if ((left == top) && (left == right) && (left == bottom))
-    {
-        const auto& chunk = chunks[static_cast<size_t>(left)];
-
-        if (chunk.count)
-            visibleChunks.push_back(chunk);
-
-        return;
-    }
-
-    for (int32_t y = top; y <= bottom; ++y)
-    {
-        for (int32_t x = left; x <= right; ++x)
-        {
-            const size_t index = y * plane.width + x;
-
-            if (index < chunks.size())
-                visibleChunks.push_back(chunks[index]);
-        }
-    }
-
-    size_t index = 0;
-
-    while (index < visibleChunks.size())
-    {
-        bool shouldRemove = false;
-
-        if (visibleChunks[index].count == 0)
-        {
-            shouldRemove = true;
-        }
-        else
-        {
-            for (size_t j = 0; j < index; ++j)
-            {
-                if (visibleChunks[j].indices == visibleChunks[index].indices)
-                {
-                    shouldRemove = true;
-                    break;
-                }
-            }
-        }
-
-        if (shouldRemove)
-        {
-            visibleChunks[index] = visibleChunks.back();
-            visibleChunks.pop_back();
-        }
-        else
-        {
-            ++index;
-        }
-    }
-}
-
-
-void TileMap::draw(const TileMap::TilePlane& plane) const noexcept
-{
-    if (plane.visibleChunks.empty())
-        return;
-
-    glBindTextureUnit(0, plane.texture);
-    glBindVertexArray(plane.VAO);
-
-    for (const auto& chunk : plane.visibleChunks)
-        glDrawElements(GL_TRIANGLES, chunk.count, GL_UNSIGNED_INT, chunk.indices);
-
-    glBindVertexArray(0);
-    glBindTextureUnit(0, 0);
 }
