@@ -1,7 +1,6 @@
 #pragma once
 
 #include <type_traits>
-#include <unordered_map>
 
 #include "files/FileProvider.hpp"
 #include "graphics/resources/GlResourceManager.hpp"
@@ -30,7 +29,7 @@ public:
 
 private:
     template <class T>
-    T* findOrLoad(const std::string& name, std::unordered_map<std::string, T>& container) noexcept
+    T* findOrLoad(const std::string& name, ankerl::unordered_dense::map<std::string, T>& container) noexcept
     {
         if (auto it = container.find(name); it != container.end())
             return &it->second;
@@ -63,8 +62,8 @@ private:
     }
 
 
-    GlResourceManager*                         m_glResources;
-    std::unordered_map<std::string, Texture2D> m_textures;
+    GlResourceManager*                                   m_glResources;
+    ankerl::unordered_dense::map<std::string, Texture2D> m_textures;
 };
 
 #define Assets AssetManager::getInstance()

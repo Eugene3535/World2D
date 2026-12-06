@@ -41,7 +41,7 @@ if(WIN32)
         set(EXTERNAL_INSTALL "${EXTERNAL_SOURCE_DIR}/install/mingw")
     endif()
 
-    foreach(lib glfw3 glad cglm EnTT)
+    foreach(lib glfw3 glad cglm EnTT unordered_dense)
         list(APPEND CMAKE_PREFIX_PATH "${EXTERNAL_INSTALL}/${LIB_TYPE_FOLDER}/${lib}")
     endforeach()
 endif()
@@ -49,12 +49,12 @@ endif()
 if(LINUX)
 	set(EXTERNAL_INSTALL "${EXTERNAL_SOURCE_DIR}/install/linux")
 	
-	foreach(lib glfw3 glad cglm EnTT)
+	foreach(lib glfw3 glad cglm EnTT unordered_dense)
         list(APPEND CMAKE_PREFIX_PATH "${EXTERNAL_INSTALL}/${LIB_TYPE_FOLDER}/${lib}")
     endforeach()
 endif()
 
-foreach(lib glfw3 glad cglm EnTT)
+foreach(lib glfw3 glad cglm EnTT unordered_dense)
 	find_package(${lib} CONFIG REQUIRED)
 endforeach()
 
@@ -108,6 +108,7 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
 	cglm::cglm
 	EnTT::EnTT
 	ImGui
+	unordered_dense::unordered_dense
 )
 
 if(MSVC)

@@ -143,12 +143,15 @@ bool TileMap::openFromFile(const std::string& fileName) noexcept
         m_background.texture     = background->getHandle();
         m_background.textureName = binaryData->background.texture;
 
-        const Texture2D* foreground = Assets->get<Texture2D>(binaryData->foreground.texture);
-
-        if (!foreground)
+        if (const Texture2D* foreground = Assets->get<Texture2D>(binaryData->foreground.texture))
         {
-            m_foreground.texture     = background->getHandle();
+            m_foreground.texture     = foreground->getHandle();
             m_foreground.textureName = binaryData->foreground.texture;
+        }
+        else
+        {
+            m_foreground.texture     = m_background.texture;
+            m_foreground.textureName = m_background.textureName;
         }
     }
 

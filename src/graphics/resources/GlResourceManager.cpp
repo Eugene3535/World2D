@@ -187,12 +187,6 @@ void GlResourceManager::destroyHandles(Resource type, std::span<const uint32_t> 
 }
 
 
-void GlResourceManager::appendPrograms(std::unordered_map<std::string, uint32_t>& programs) noexcept
-{
-    m_shaderPrograms.swap(programs);
-}
-
-
 uint32_t GlResourceManager::getProgram(const std::string& name) const noexcept
 {
     if (auto it = m_shaderPrograms.find(name); it != m_shaderPrograms.end())
