@@ -24,6 +24,7 @@
             "generator": "Ninja",
             "displayName": "Debug (Windows/MSVC)",
             "inherits": "windows-msvc",
+            "toolchainFile": "cmake/msvc-toolchain.cmake",
             "cacheVariables":
             {
                 "CMAKE_BUILD_TYPE": "Debug",
@@ -35,6 +36,7 @@
             "generator": "Ninja",
             "displayName": "Release (Windows/MSVC)",
             "inherits": "windows-msvc",
+            "toolchainFile": "cmake/msvc-toolchain.cmake",
             "cacheVariables":
             {
                 "CMAKE_BUILD_TYPE": "Release",
