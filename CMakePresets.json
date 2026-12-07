@@ -1,24 +1,23 @@
 ﻿{
     "version": 6,
-    "cmakeMinimumRequired": 
+    "cmakeMinimumRequired":
     {
         "major": 4,
         "minor": 0,
         "patch": 0
     },
-    "configurePresets": 
+    "configurePresets":
     [
         {
             "name": "windows-msvc",
             "hidden": true,
             "binaryDir": "${sourceDir}/build/${presetName}",
-            "toolchainFile": "cmake/msvc-toolchain.cmake",
-            "cacheVariables": 
+            "cacheVariables":
             {
                 "CMAKE_C_COMPILER": "cl.exe",
                 "CMAKE_CXX_COMPILER": "cl.exe"
             },
-            "condition": 
+            "condition":
             {
                 "type": "equals",
                 "lhs": "${hostSystemName}",
@@ -26,29 +25,21 @@
             }
         },
         {
-            "name": "debug-msvc-ninja",
+            "name": "msvc-ninja-debug",
             "generator": "Ninja",
             "displayName": "Debug (Windows/MSVC)",
             "inherits": "windows-msvc",
-            "architecture": 
-            {
-                "value": "x64"
-            },
-            "cacheVariables": 
+            "cacheVariables":
             {
                 "CMAKE_BUILD_TYPE": "Debug"
             }
         },
         {
-            "name": "release-msvc-ninja",
+            "name": "msvc-ninja-release",
             "generator": "Ninja",
             "displayName": "Release (Windows/MSVC)",
             "inherits": "windows-msvc",
-            "architecture": 
-            {
-                "value": "x64"
-            },
-            "cacheVariables": 
+            "cacheVariables":
             {
                 "CMAKE_BUILD_TYPE": "Release"
             }
@@ -58,7 +49,7 @@
             "generator": "Visual Studio 17 2022",
             "displayName": "Visual Studio 2022",
             "inherits": "windows-msvc",
-            "architecture": 
+            "architecture":
             {
                 "value": "x64"
             }
@@ -68,12 +59,12 @@
             "hidden": true,
             "generator": "Ninja",
             "binaryDir": "${sourceDir}/build/${presetName}",
-            "cacheVariables": 
+            "cacheVariables":
             {
                 "CMAKE_C_COMPILER": "gcc",
                 "CMAKE_CXX_COMPILER": "g++"
             },
-            "condition": 
+            "condition":
             {
                 "type": "equals",
                 "lhs": "${hostSystemName}",
@@ -81,42 +72,35 @@
             }
         },
         {
-            "name": "debug-mingw",
+            "name": "mingw-debug",
             "displayName": "Debug (Windows/MinGW)",
             "inherits": "windows-mingw",
-            "architecture": 
-            {
-                "value": "x64"
-            },
-            "cacheVariables": 
+            "cacheVariables":
             {
                 "CMAKE_BUILD_TYPE": "Debug",
                 "CMAKE_CXX_FLAGS": "-g -O0 -Wall -Wextra"
             }
         },
         {
-            "name": "release-mingw",
+            "name": "mingw-release",
             "displayName": "Release (Windows/MinGW)",
             "inherits": "windows-mingw",
-            "architecture": 
-            {
-                "value": "x64"
-            },
-            "cacheVariables": 
+            "cacheVariables":
             {
                 "CMAKE_BUILD_TYPE": "Release"
             }
         },
         {
             "name": "linux-base",
+            "hidden": true,
             "generator": "Ninja",
             "binaryDir": "${sourceDir}/build/${presetName}",
-            "cacheVariables": 
+            "cacheVariables":
             {
                 "CMAKE_C_COMPILER": "gcc",
                 "CMAKE_CXX_COMPILER": "g++"
             },
-            "condition": 
+            "condition":
             {
                 "type": "equals",
                 "lhs": "${hostSystemName}",
@@ -124,32 +108,35 @@
             }
         },
         {
-            "name": "debug-linux",
+            "name": "linux-debug",
             "displayName": "Debug (Linux)",
             "inherits": "linux-base",
-            "architecture": 
-            {
-                "value": "x64"
-            },
-            "cacheVariables": 
+            "cacheVariables":
             {
                 "CMAKE_BUILD_TYPE": "Debug",
                 "CMAKE_CXX_FLAGS": "-g -O0 -Wall -Wextra"
             }
         },
         {
-            "name": "release-linux",
+            "name": "linux-release",
             "displayName": "Release (Linux)",
             "inherits": "linux-base",
-            "architecture": 
-            {
-                "value": "x64"
-            },
-            "cacheVariables": 
+            "cacheVariables":
             {
                 "CMAKE_BUILD_TYPE": "Release",
                 "CMAKE_CXX_FLAGS": "-O3 -DNDEBUG -Wall -Wextra"
             }
         }
+    ],
+    "buildPresets":
+    [
+        { "name": "msvc-ninja-debug", "configurePreset": "msvc-ninja-debug" },
+        { "name": "msvc-ninja-release", "configurePreset": "msvc-ninja-release" },
+        { "name": "vs2022-msbuild-debug", "configurePreset": "vs2022-msbuild", "configuration": "Debug" },
+        { "name": "vs2022-msbuild-release", "configurePreset": "vs2022-msbuild", "configuration": "Release" },
+        { "name": "mingw-debug", "configurePreset": "mingw-debug" },
+        { "name": "mingw-release", "configurePreset": "mingw-release" },
+        { "name": "linux-debug", "configurePreset": "linux-debug" },
+        { "name": "linux-release", "configurePreset": "linux-release" }
     ]
 }
