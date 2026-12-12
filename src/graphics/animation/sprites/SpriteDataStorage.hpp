@@ -4,10 +4,10 @@
 #include <optional>
 #include <span>
 #include <string>
-#include <unordered_map>
 #include <vector>
 
 #include <cglm/struct/ivec4.h>
+#include <ankerl/unordered_dense.h>
 
 
 class SpriteDataStorage final
@@ -38,7 +38,7 @@ private:
     void addSprite(const uint32_t texture, const ivec4s frame, const vec2s ratio) noexcept;
 
     using sprite_range = std::pair<uint32_t, uint32_t>; // start sprite number, count ( single = 1, animation = n )
-    std::unordered_map<std::string, sprite_range> m_animations;
+    ankerl::unordered_dense::map<std::string, sprite_range> m_animations;
 
     std::vector<struct SpriteData> m_sprites;
     std::vector<float>             m_vertices;

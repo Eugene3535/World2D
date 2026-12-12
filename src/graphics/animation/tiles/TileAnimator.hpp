@@ -1,10 +1,10 @@
 #pragma once
 
 #include <optional>
-#include <unordered_map>
 #include <vector>
 
 #include <cglm/struct/ivec2.h>
+#include <ankerl/unordered_dense.h>
 
 
 class TileAnimator final
@@ -38,7 +38,7 @@ public:
     void pushVerticesOnGPU(const uint32_t vertexBuffer) noexcept;
 
 private:
-    std::unordered_map<uint32_t, TileAnimation2D> m_animations;
+    ankerl::unordered_dense::map<uint32_t, TileAnimation2D> m_animations;
 
     const uint32_t     m_texture;
     uint32_t           m_currentTile = 0;
