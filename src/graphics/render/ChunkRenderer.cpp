@@ -25,7 +25,7 @@ void ChunkRenderer::draw(const ivec4s& viewport) noexcept
     glBindVertexArray(m_tilePlane->VAO);
 
     for (const auto& chunk : m_visibleChunks)
-        glDrawElements(GL_TRIANGLES, chunk.count, GL_UNSIGNED_INT, chunk.indices);
+        glDrawElements(GL_TRIANGLES, chunk.count, GL_UNSIGNED_SHORT, chunk.indices);
 
     glBindVertexArray(0);
     glBindTextureUnit(0, 0);

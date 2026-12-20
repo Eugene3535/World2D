@@ -59,7 +59,7 @@ public:
         // Moving std::unordered_map may causes a segfault
         std::swap(m_objects[i], m_objects.back());
         //m_objects[i] = std::move(m_objects.back());
-        Id lastObjectId                               = m_indexToId.back();
+        Id lastObjectId                                = m_indexToId.back();
         m_idToIndex[static_cast<size_t>(lastObjectId)] = i;
         m_indexToId[i]                                 = lastObjectId;
         // Erase the last object and its index

@@ -19,7 +19,7 @@
 struct BufferData
 {
     std::vector<float>    vertices;
-    std::vector<uint32_t> indices;
+    std::vector<uint16_t> indices;
     const void*           tileLayer{nullptr};
 };
 
@@ -181,7 +181,7 @@ bool TileMap::openFromFile(const std::string& fileName) noexcept
 
     { // Background tile plane
         std::span<const float>    vertices = binaryData->background.vertices;
-        std::span<const uint32_t> indices  = binaryData->background.indices;
+        std::span<const uint16_t> indices  = binaryData->background.indices;
 
         glNamedBufferStorage(m_background.VBO,
                              static_cast<GLsizeiptr>(vertices.size_bytes()),
@@ -197,7 +197,7 @@ bool TileMap::openFromFile(const std::string& fileName) noexcept
     if (!binaryData->foreground.chunks.empty()) // Foreground tile plane
     {
         std::span<const float>    vertices = binaryData->foreground.vertices;
-        std::span<const uint32_t> indices  = binaryData->foreground.indices;
+        std::span<const uint16_t> indices  = binaryData->foreground.indices;
 
         glNamedBufferStorage(m_foreground.VBO,
                              static_cast<GLsizeiptr>(vertices.size_bytes()),
@@ -284,7 +284,7 @@ bool TileMap::saveToFile(const BinaryLoader* saver) noexcept
 
     std::vector<BinaryLoader::Data::TilePlane::Chunk> fileChunks;
     std::vector<float>                                vertices;
-    std::vector<uint32_t>                             indices;
+    std::vector<uint16_t>                             indices;
 
     fileChunks.resize(m_background.chunks.size());
     const auto& backgroundChunks = m_background.chunks;
@@ -301,7 +301,7 @@ bool TileMap::saveToFile(const BinaryLoader* saver) noexcept
     if (!try_get_gpu_data<float>(vertices, m_background.VBO))
         return false;
 
-    if (!try_get_gpu_data<uint32_t>(indices, m_background.EBO))
+    if (!try_get_gpu_data<uint16_t>(indices, m_background.EBO))
         return false;
 
     data.background.chunks.swap(fileChunks);
@@ -325,7 +325,7 @@ bool TileMap::saveToFile(const BinaryLoader* saver) noexcept
         if (!try_get_gpu_data<float>(vertices, m_foreground.VBO))
             return false;
 
-        if (!try_get_gpu_data<uint32_t>(indices, m_foreground.EBO))
+        if (!try_get_gpu_data<uint16_t>(indices, m_foreground.EBO))
             return false;
 
         data.foreground.chunks.swap(fileChunks);
@@ -414,7 +414,7 @@ void TileMap::createBufferData(TilePlane& plane, void* bufferData) noexcept
             auto* chunk = chunks.data() + i * chunksX + j;
 
             assert(chunk->count == 0);
-            chunk->indices = (const void*)(indices.size() * sizeof(uint32_t));
+            chunk->indices = (const void*)(indices.size() * sizeof(uint16_t));
             chunk->width   = chunkWidth;
             chunk->height  = chunkHeight;
 
@@ -472,7 +472,7 @@ void TileMap::createBufferData(TilePlane& plane, void* bufferData) noexcept
                     vertices.push_back(left);
                     vertices.push_back(top);
 
-                    const uint32_t vertexIndex = (vertices.size() >> 2) - 4;
+                    const uint16_t vertexIndex = (vertices.size() >> 2) - 4;
 
                     indices.push_back(vertexIndex);
                     indices.push_back(vertexIndex + 1u);
@@ -515,7 +515,7 @@ void TileMap::loadGraphics(const TmxLoader& loader) noexcept
         createBufferData(m_background, static_cast<void*>(&data));
 
         std::span<const float>    vertices = data.vertices;
-        std::span<const uint32_t> indices  = data.indices;
+        std::span<const uint16_t> indices  = data.indices;
 
         glNamedBufferStorage(m_background.VBO,
                              static_cast<GLsizeiptr>(vertices.size_bytes()),
@@ -535,7 +535,7 @@ void TileMap::loadGraphics(const TmxLoader& loader) noexcept
         createBufferData(m_foreground, static_cast<void*>(&data));
 
         std::span<const float>    vertices = data.vertices;
-        std::span<const uint32_t> indices  = data.indices;
+        std::span<const uint16_t> indices  = data.indices;
 
         glNamedBufferStorage(m_foreground.VBO,
                              static_cast<GLsizeiptr>(vertices.size_bytes()),

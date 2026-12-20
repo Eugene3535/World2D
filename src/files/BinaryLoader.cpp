@@ -178,7 +178,7 @@ bool BinaryLoader::save(const BinaryLoader::Data& data) const noexcept
         if (!try_write_data<float>(vertices.data(), vertices.size(), fp))
             return false;
 
-        if (!try_write_data<uint32_t>(indices.data(), indices.size(), fp))
+        if (!try_write_data<uint16_t>(indices.data(), indices.size(), fp))
             return false;
 
         return true;
@@ -210,12 +210,11 @@ bool BinaryLoader::save(const BinaryLoader::Data& data) const noexcept
 
     for (const auto& object : objects)
     {
-        ObjectEntry objEntry;
-        objEntry.name       = static_cast<uint32_t>(object.name.size());
-        objEntry.type       = static_cast<uint32_t>(object.type.size());
-        objEntry.position   = object.position;
-        objEntry.size       = object.size;
-        objEntry.properties = static_cast<uint32_t>(object.properties.size());
+        const ObjectEntry objEntry = {.name       = static_cast<uint32_t>(object.name.size()),
+                                      .type       = static_cast<uint32_t>(object.type.size()),
+                                      .position   = object.position,
+                                      .size       = object.size,
+                                      .properties = static_cast<uint32_t>(object.properties.size())};
 
         if (!try_write_data<ObjectEntry>(&objEntry, 1, fp))
             continue;
@@ -317,12 +316,12 @@ template <class T>
 static bool try_read_data(T* buffer, size_t count, FILE* fp) noexcept
 {
     const size_t read = fread(static_cast<void*>(buffer), sizeof(T), count, fp);
-
+#ifdef DEBUG
     if (feof(fp))
         printf("Error: EOF.\n");
     else if (ferror(fp))
         printf("File reading error.\n");
-
+#endif
     return (read == count);
 }
 
@@ -385,7 +384,7 @@ std::unique_ptr<BinaryLoader::Data> BinaryLoader::load() const noexcept
         if (!try_read_data<float>(vertices.data(), vertices.size(), fp))
             return false;
 
-        if (!try_read_data<uint32_t>(indices.data(), indices.size(), fp))
+        if (!try_read_data<uint16_t>(indices.data(), indices.size(), fp))
             return false;
 
         return true;

@@ -3,8 +3,8 @@
 #include <optional>
 #include <vector>
 
-#include <cglm/struct/ivec2.h>
 #include <ankerl/unordered_dense.h>
+#include <cglm/struct/ivec2.h>
 
 
 class TileAnimator final

@@ -22,7 +22,7 @@ public:
 
             std::string           texture;
             std::vector<float>    vertices;
-            std::vector<uint32_t> indices;
+            std::vector<uint16_t> indices;
             std::vector<Chunk>    chunks;
         };
 

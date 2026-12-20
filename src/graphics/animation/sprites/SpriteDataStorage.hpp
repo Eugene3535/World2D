@@ -6,8 +6,8 @@
 #include <string>
 #include <vector>
 
-#include <cglm/struct/ivec4.h>
 #include <ankerl/unordered_dense.h>
+#include <cglm/struct/ivec4.h>
 
 
 class SpriteDataStorage final
