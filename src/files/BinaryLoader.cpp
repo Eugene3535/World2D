@@ -178,7 +178,7 @@ bool BinaryLoader::save(const BinaryLoader::Data& data) const noexcept
         if (!try_write_data<float>(vertices.data(), vertices.size(), fp))
             return false;
 
-        if (!try_write_data<uint16_t>(indices.data(), indices.size(), fp))
+        if (!try_write_data<uint32_t>(indices.data(), indices.size(), fp))
             return false;
 
         return true;
@@ -384,7 +384,7 @@ std::unique_ptr<BinaryLoader::Data> BinaryLoader::load() const noexcept
         if (!try_read_data<float>(vertices.data(), vertices.size(), fp))
             return false;
 
-        if (!try_read_data<uint16_t>(indices.data(), indices.size(), fp))
+        if (!try_read_data<uint32_t>(indices.data(), indices.size(), fp))
             return false;
 
         return true;
