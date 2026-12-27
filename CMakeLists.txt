@@ -36,23 +36,23 @@ endif()
 
 if(WIN32)
     if(MSVC)
-        set(EXTERNAL_INSTALL "${EXTERNAL_SOURCE_DIR}/install/msvc")
+        set(EXTERNAL_INSTALL_DIR "${EXTERNAL_SOURCE_DIR}/install/msvc")
     elseif(MINGW)
-        set(EXTERNAL_INSTALL "${EXTERNAL_SOURCE_DIR}/install/mingw")
+        set(EXTERNAL_INSTALL_DIR "${EXTERNAL_SOURCE_DIR}/install/mingw")
     endif()
-
-    foreach(lib glfw3 glad cglm EnTT unordered_dense)
-        list(APPEND CMAKE_PREFIX_PATH "${EXTERNAL_INSTALL}/${LIB_TYPE_FOLDER}/${lib}")
-    endforeach()
 endif()
 
 if(LINUX)
-	set(EXTERNAL_INSTALL "${EXTERNAL_SOURCE_DIR}/install/linux")
-	
-	foreach(lib glfw3 glad cglm EnTT unordered_dense)
-        list(APPEND CMAKE_PREFIX_PATH "${EXTERNAL_INSTALL}/${LIB_TYPE_FOLDER}/${lib}")
-    endforeach()
+	set(EXTERNAL_INSTALL_DIR "${EXTERNAL_SOURCE_DIR}/install/linux")
 endif()
+
+if(NOT DEFINED EXTERNAL_INSTALL_DIR OR "${EXTERNAL_INSTALL_DIR}" STREQUAL "")
+    message(FATAL_ERROR "EXTERNAL_INSTALL_DIR is not set or is empty")
+endif()
+
+foreach(lib glfw3 glad cglm EnTT unordered_dense)
+	list(APPEND CMAKE_PREFIX_PATH "${EXTERNAL_INSTALL_DIR}/${LIB_TYPE_FOLDER}/${lib}")
+endforeach()
 
 foreach(lib glfw3 glad cglm EnTT unordered_dense)
 	find_package(${lib} CONFIG REQUIRED)

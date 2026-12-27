@@ -18,7 +18,7 @@ source_group(TREE "${CMAKE_CURRENT_SOURCE_DIR}" FILES ${GAME_SRC_FILES})
 source_group("shaders" FILES ${SHADER_FILES})
 
 target_include_directories(${TARGET_NAME} PRIVATE
-	${PROJECT_SOURCE_DIR}/src/app
+	${CMAKE_CURRENT_SOURCE_DIR}
 	${EXTERNAL_SOURCE_DIR}/rapidxml
 	${EXTERNAL_SOURCE_DIR}/stb
 	${EXTERNAL_SOURCE_DIR}/imgui
@@ -50,7 +50,7 @@ add_custom_command(TARGET ${TARGET_NAME} POST_BUILD
 
 if(WIN32 AND BUILD_SHARED_LIBS)
 	if(MSVC)
-		set(EXTERNAL_BIN_DIR "${EXTERNAL_SOURCE_DIR}/install/msvc/shared")
+		set(EXTERNAL_BIN_DIR "${EXTERNAL_INSTALL_DIR}/${LIB_TYPE_FOLDER}")
 
 		add_custom_command(TARGET ${TARGET_NAME} POST_BUILD
 			COMMAND ${CMAKE_COMMAND} -E copy_if_different "${EXTERNAL_BIN_DIR}/cglm/bin/cglm-0$<$<CONFIG:Debug>:d>.dll" "$<TARGET_FILE_DIR:${TARGET_NAME}>/cglm-0$<$<CONFIG:Debug>:d>.dll"
@@ -59,7 +59,7 @@ if(WIN32 AND BUILD_SHARED_LIBS)
 			VERBATIM
 		)
 	elseif(MINGW)
-		set(EXTERNAL_BIN_DIR "${EXTERNAL_SOURCE_DIR}/install/mingw/shared")
+		set(EXTERNAL_BIN_DIR "${EXTERNAL_INSTALL_DIR}/${LIB_TYPE_FOLDER}")
 
 		add_custom_command(TARGET ${TARGET_NAME} POST_BUILD
 			COMMAND ${CMAKE_COMMAND} -E copy_if_different "${EXTERNAL_BIN_DIR}/cglm/bin/libcglm-0$<$<CONFIG:Debug>:d>.dll" "$<TARGET_FILE_DIR:${TARGET_NAME}>/libcglm-0$<$<CONFIG:Debug>:d>.dll"

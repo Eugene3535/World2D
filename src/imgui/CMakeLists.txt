@@ -13,7 +13,7 @@ add_library(${TARGET_NAME} STATIC
 	${EXTERNAL_SOURCE_DIR}/imgui/imgui_draw.cpp
 )
 
-target_include_directories(${TARGET_NAME} PUBLIC 
+target_include_directories(${TARGET_NAME} PRIVATE 
 	${EXTERNAL_SOURCE_DIR}/imgui
 	${EXTERNAL_SOURCE_DIR}/imgui/backends
 )
