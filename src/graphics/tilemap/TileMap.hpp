@@ -31,7 +31,7 @@ private:
     void loadGraphics(const class TmxLoader& loader) noexcept;
     void cleanup() noexcept;
 
-    std::string                    m_locationName;
+    std::string                    m_name;
     TilePlane                      m_background{};
     TilePlane                      m_foreground{};
     std::vector<TmxLoader::Object> m_objects;

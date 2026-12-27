@@ -26,13 +26,13 @@ struct BufferData
 
 TileMap::TileMap(const std::string& locationName) noexcept :
     Transform2D(),
-    m_locationName(locationName)
+    m_name(locationName)
 {
-    assert(!locationName.empty());
-    assert(m_locationName.find_first_of("\\/") == std::string::npos);
+    assert(!m_name.empty());
+    assert(m_name.find_first_of("\\/") == std::string::npos);
 
-    if (const size_t dot = m_locationName.rfind('.'); dot != std::string::npos)
-        m_locationName = m_locationName.substr(0, dot); // erase extension
+    if (const size_t dot = m_name.rfind('.'); dot != std::string::npos)
+        m_name = m_name.substr(0, dot); // erase extension
 }
 
 
@@ -50,7 +50,7 @@ bool TileMap::open() noexcept
     namespace fs = std::filesystem;
     std::error_code ec;
 
-    std::string fileName = m_locationName + ".bin";
+    std::string fileName = m_name + ".bin";
     auto        binFile  = FileProvider::findPathToFile(fileName);
 
     if (fs::exists(binFile, ec))
@@ -85,7 +85,7 @@ bool TileMap::save() noexcept
     if (!m_isLoaded)
         return false;
 
-    auto binaryLoader = std::make_unique<BinaryLoader>(m_locationName + ".bin");
+    auto binaryLoader = std::make_unique<BinaryLoader>(m_name + ".bin");
 
     return saveToFile(binaryLoader.get());
 }
@@ -414,7 +414,7 @@ void TileMap::createBufferData(TilePlane& plane, void* bufferData) noexcept
             auto* chunk = chunks.data() + i * chunksX + j;
 
             assert(chunk->count == 0);
-            chunk->indices = (const void*)(indices.size() * sizeof(uint16_t));
+            chunk->indices = reinterpret_cast<const void*>(indices.size() * sizeof(uint32_t));
             chunk->width   = chunkWidth;
             chunk->height  = chunkHeight;
 

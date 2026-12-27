@@ -105,11 +105,11 @@ bool TmxLoader::loadTilesets(const void* rootNode) noexcept
 bool TmxLoader::loadTileLayers(const void* rootNode) noexcept
 {
     const auto* mapNode   = static_cast<const rapidxml::xml_node<char>*>(rootNode);
-    auto*       layerNode = mapNode->first_node("layer");
+    const auto* layerNode = mapNode->first_node("layer");
 
     while (layerNode)
     {
-        auto* dataNode = layerNode->first_node("data");
+        const auto* dataNode = layerNode->first_node("data");
         auto  tileNums = parseCSV(dataNode);
 
         if (tileNums.empty())
