@@ -4,7 +4,7 @@
 #include "game/ui/HeadUpDisplay.hpp"
 #include "game/window/WindowData.hpp"
 #include "graphics/camera/View.hpp"
-#include "graphics/tilemap/TileMap.hpp"
+#include "graphics/tilemap/Location.hpp"
 
 
 #define SCREEN_MARGIN   150
@@ -20,7 +20,7 @@ HeadUpDisplay::HeadUpDisplay(const WindowData& data) noexcept :
 HeadUpDisplay::~HeadUpDisplay() = default;
 
 
-void HeadUpDisplay::update(TileMap& tilemap, float dt) noexcept
+void HeadUpDisplay::update(Location& location, float dt) noexcept
 {
     const auto& projection = m_windowData->view->getProjectionMatrix();
 
@@ -31,9 +31,9 @@ void HeadUpDisplay::update(TileMap& tilemap, float dt) noexcept
     {
         const ivec2s delta            = glms_ivec2_sub(viewSize, locationSize);
         const ivec2s locationPosition = {delta.x >> 1, delta.y >> 1};
-        tilemap.setPosition(static_cast<float>(-locationPosition.x), static_cast<float>(-locationPosition.y));
+        location.setPosition(static_cast<float>(-locationPosition.x), static_cast<float>(-locationPosition.y));
 
-        const auto modelView = tilemap.getMatrix();
+        const auto modelView = location.getMatrix();
         const auto mvp       = glms_mul(projection, modelView);
         m_windowData->view->updateUniformBuffer(mvp.raw);
 
@@ -47,7 +47,7 @@ void HeadUpDisplay::update(TileMap& tilemap, float dt) noexcept
     const bool  isNearTheBottomEdge = (cursorPos.y > (viewSize.y - SCREEN_MARGIN) && cursorPos.y < viewSize.y);
 
     const float velocity      = dt * CAMERA_VELOCITY;
-    vec2s       scenePosition = tilemap.getPosition();
+    vec2s       scenePosition = location.getPosition();
 
     //  Center if the map size is smaller than the viewport
     if (locationSize.x < viewSize.x)
@@ -90,9 +90,9 @@ void HeadUpDisplay::update(TileMap& tilemap, float dt) noexcept
             scenePosition.y = viewSize.y - locationSize.y;
     }
 
-    tilemap.setPosition(scenePosition);
+    location.setPosition(scenePosition);
 
-    const auto modelView = tilemap.getMatrix();
+    const auto modelView = location.getMatrix();
     const auto mvp       = glms_mul(projection, modelView);
     m_windowData->view->updateUniformBuffer(mvp.raw);
 }

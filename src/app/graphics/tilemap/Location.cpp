@@ -12,7 +12,7 @@
 #include "game/assets/AssetManager.hpp"
 #include "graphics/resources/GlResourceManager.hpp"
 #include "graphics/texture/Texture2D.hpp"
-#include "graphics/tilemap/TileMap.hpp"
+#include "graphics/tilemap/Location.hpp"
 #include "graphics/vao/VertexBufferLayout.hpp"
 
 
@@ -24,7 +24,7 @@ struct BufferData
 };
 
 
-TileMap::TileMap(const std::string& locationName) noexcept :
+Location::Location(const std::string& locationName) noexcept :
     Transform2D(),
     m_name(locationName)
 {
@@ -36,13 +36,13 @@ TileMap::TileMap(const std::string& locationName) noexcept :
 }
 
 
-TileMap::~TileMap()
+Location::~Location()
 {
     cleanup();
 }
 
 
-bool TileMap::open() noexcept
+bool Location::open() noexcept
 {
     if (m_isLoaded)
         return true;
@@ -80,7 +80,7 @@ bool TileMap::open() noexcept
 }
 
 
-bool TileMap::save() noexcept
+bool Location::save() noexcept
 {
     if (!m_isLoaded)
         return false;
@@ -91,37 +91,37 @@ bool TileMap::save() noexcept
 }
 
 
-const TilePlane& TileMap::getBackground() const noexcept
+const TilePlane& Location::getBackground() const noexcept
 {
     return m_background;
 }
 
 
-const TilePlane& TileMap::getForeground() const noexcept
+const TilePlane& Location::getForeground() const noexcept
 {
     return m_foreground;
 }
 
 
-ivec2s TileMap::getMapSize() const noexcept
+ivec2s Location::getMapSize() const noexcept
 {
     return m_mapSize;
 }
 
 
-ivec2s TileMap::getTileSize() const noexcept
+ivec2s Location::getTileSize() const noexcept
 {
     return m_tileSize;
 }
 
 
-std::span<TmxLoader::Object> TileMap::getObjects() noexcept
+std::span<TmxLoader::Object> Location::getObjects() noexcept
 {
     return m_objects;
 }
 
 
-bool TileMap::openFromFile(const std::string& fileName) noexcept
+bool Location::openFromFile(const std::string& fileName) noexcept
 {
     BinaryLoader binaryLoader(fileName);
     auto         binaryData = binaryLoader.load();
@@ -270,7 +270,7 @@ static bool try_get_gpu_data(std::vector<T>& buffer, uint32_t handle)
 }
 
 
-bool TileMap::saveToFile(const BinaryLoader* saver) noexcept
+bool Location::saveToFile(const BinaryLoader* saver) noexcept
 {
     if (!m_isLoaded)
         return false;
@@ -343,7 +343,7 @@ bool TileMap::saveToFile(const BinaryLoader* saver) noexcept
 }
 
 
-bool TileMap::loadTextures(const TmxLoader& loader) noexcept
+bool Location::loadTextures(const TmxLoader& loader) noexcept
 {
     const auto& tileLayers = loader.layers;
 
@@ -378,7 +378,7 @@ bool TileMap::loadTextures(const TmxLoader& loader) noexcept
 }
 
 
-void TileMap::createBufferData(TilePlane& plane, void* bufferData) noexcept
+void Location::createBufferData(TilePlane& plane, void* bufferData) noexcept
 {
     auto*       data  = static_cast<BufferData*>(bufferData);
     const auto* layer = static_cast<const TmxLoader::Layer*>(data->tileLayer);
@@ -497,7 +497,7 @@ void TileMap::createBufferData(TilePlane& plane, void* bufferData) noexcept
 }
 
 
-void TileMap::loadGraphics(const TmxLoader& loader) noexcept
+void Location::loadGraphics(const TmxLoader& loader) noexcept
 {
     auto glResources = Assets->getResourceManager();
 
@@ -569,7 +569,7 @@ void TileMap::loadGraphics(const TmxLoader& loader) noexcept
 }
 
 
-void TileMap::cleanup() noexcept
+void Location::cleanup() noexcept
 {
     if (!m_isLoaded)
         return;

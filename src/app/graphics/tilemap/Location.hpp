@@ -7,11 +7,11 @@
 #include "graphics/transform/Transform2D.hpp"
 
 
-class TileMap : public Transform2D
+class Location : public Transform2D
 {
 public:
-    TileMap(const std::string& locationName) noexcept;
-    ~TileMap();
+    Location(const std::string& locationName) noexcept;
+    ~Location();
 
     bool open() noexcept;
     bool save() noexcept;

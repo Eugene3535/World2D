@@ -14,7 +14,7 @@
 #include "game/window/MainWindow.hpp"
 #include "graphics/camera/View.hpp"
 #include "graphics/render/ChunkRenderer.hpp"
-#include "graphics/tilemap/TileMap.hpp"
+#include "graphics/tilemap/Location.hpp"
 
 // just for sprite example
 #include "graphics/animation/sprites/Sprite.hpp"
@@ -46,7 +46,7 @@ void MainLoop::operator()(Game& game) noexcept
 
 
     const std::string locationName("Location-2");
-    TileMap           tilemap(locationName);
+    Location          tilemap(locationName);
 
     if (!tilemap.open())
         return;

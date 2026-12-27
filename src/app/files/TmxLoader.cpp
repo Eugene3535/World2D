@@ -110,7 +110,7 @@ bool TmxLoader::loadTileLayers(const void* rootNode) noexcept
     while (layerNode)
     {
         const auto* dataNode = layerNode->first_node("data");
-        auto  tileNums = parseCSV(dataNode);
+        auto        tileNums = parseCSV(dataNode);
 
         if (tileNums.empty())
             return false;
