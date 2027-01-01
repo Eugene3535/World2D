@@ -8,6 +8,8 @@
 
 #include <cglm/struct/ivec2.h>
 
+#include "files/StbImage.hpp"
+
 
 class TileMap final
 {
@@ -15,8 +17,7 @@ public:
     struct Tileset
     {
         std::string fileName;
-        uint32_t    width;
-        uint32_t    height;
+        StbImage    source;
         uint32_t    columns;
         uint32_t    rows;
         uint32_t    tileCount;

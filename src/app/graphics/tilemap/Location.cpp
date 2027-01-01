@@ -6,6 +6,7 @@
 
 #include <glad/glad.h>
 
+#include "files/FileProvider.hpp"
 #include "files/BinaryLoader.hpp"
 #include "files/Shader.hpp"
 #include "game/assets/AssetManager.hpp"
@@ -137,23 +138,34 @@ bool Location::openFromFile(const std::string& fileName) noexcept
     const uint32_t chunksY = (m_mapSize.y + MAX_CHUNK_SIZE_IN_TILES - 1) / MAX_CHUNK_SIZE_IN_TILES;
 
     { // Textures
-        const Texture2D* background = Assets->get<Texture2D>(binaryData->background.texture);
+        auto background = Assets->get<Texture2D>(binaryData->background.textureName);
 
         if (!background)
             return false;
 
-        m_background.texture     = background->getHandle();
-        m_background.textureName = binaryData->background.texture;
+        if (!background->loadFromFile(FileProvider::findPathToFile(binaryData->background.textureName)))
+            return false;
 
-        if (const Texture2D* foreground = Assets->get<Texture2D>(binaryData->foreground.texture))
+        m_background.texture     = background.value().getHandle();
+        m_background.textureName = binaryData->background.textureName;
+
+        if (binaryData->background.textureName == binaryData->foreground.textureName)
         {
-            m_foreground.texture     = foreground->getHandle();
-            m_foreground.textureName = binaryData->foreground.texture;
+            m_foreground.texture     = background.value().getHandle();
+            m_foreground.textureName = binaryData->background.textureName;
         }
         else
         {
-            m_foreground.texture     = m_background.texture;
-            m_foreground.textureName = m_background.textureName;
+            auto foreground = Assets->get<Texture2D>(binaryData->foreground.textureName);
+
+            if (!foreground)
+                return false;
+
+            m_foreground.texture     = foreground.value().getHandle();
+            m_foreground.textureName = binaryData->foreground.textureName;
+
+            if (!foreground->loadFromFile(FileProvider::findPathToFile(binaryData->foreground.textureName)))
+                return false;  
         }
     }
 
@@ -281,8 +293,8 @@ bool Location::saveToFile(const BinaryLoader* saver) noexcept
 
     data.mapSize            = m_mapSize;
     data.tileSize           = m_tileSize;
-    data.background.texture = m_background.textureName;
-    data.foreground.texture = m_foreground.textureName;
+    data.background.textureName = m_background.textureName;
+    data.foreground.textureName = m_foreground.textureName;
 
     std::vector<BinaryLoader::Data::TilePlane::Chunk> fileChunks;
     std::vector<float>                                vertices;
@@ -360,21 +372,24 @@ bool Location::loadTextures(const TileMap::Data* data) noexcept
     if (planeB == tileLayers.end()) // At least one tile layer must exist.
         return false;
 
-    Texture2D* background = Assets->get<Texture2D>(planeB->tileset->fileName);
+    auto background = Assets->get<Texture2D>(planeB->tileset->fileName);
 
-    if (!background)
+    if (!background.has_value())
         return false;
 
-    m_background.texture     = background->getHandle();
+    if (!background->loadFromImage(planeB->tileset->source))
+        return false;
+
+    m_background.texture     = background.value().getHandle();
     m_background.textureName = planeB->tileset->fileName;
 
-    Texture2D* foreground = Assets->get<Texture2D>(planeA->tileset->fileName);
+    auto foreground = Assets->get<Texture2D>(planeA->tileset->fileName);
 
     if (!foreground)
         return false;
 
-    m_foreground.texture     = foreground->getHandle();
-    m_background.textureName = planeA->tileset->fileName;
+    m_foreground.texture     = foreground.value().getHandle();
+    m_foreground.textureName = planeA->tileset->fileName;
 
     return true;
 }
@@ -396,7 +411,7 @@ void Location::createBufferData(TilePlane& plane, void* bufferData) noexcept
     vertices.reserve(static_cast<size_t>(tileCount * 16));
     indices.reserve(static_cast<size_t>(tileCount * 6));
 
-    const vec2s ratio = {1.f / static_cast<float>(tileset->width), 1.f / static_cast<float>(tileset->height)};
+    const vec2s ratio = {1.f / static_cast<float>(tileset->source.width), 1.f / static_cast<float>(tileset->source.height)};
 
     const uint32_t chunksX = (m_mapSize.x + MAX_CHUNK_SIZE_IN_TILES - 1) / MAX_CHUNK_SIZE_IN_TILES;
     const uint32_t chunksY = (m_mapSize.y + MAX_CHUNK_SIZE_IN_TILES - 1) / MAX_CHUNK_SIZE_IN_TILES;

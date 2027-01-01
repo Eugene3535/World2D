@@ -20,7 +20,7 @@ public:
                 uint32_t height; // in tiles
             };
 
-            std::string           texture;
+            std::string           textureName;
             std::vector<float>    vertices;
             std::vector<uint32_t> indices;
             std::vector<Chunk>    chunks;

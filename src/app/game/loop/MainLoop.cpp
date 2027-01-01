@@ -7,6 +7,7 @@
 #include <glad/glad.h>
 #include <imgui.h>
 
+#include "files/FileProvider.hpp"
 #include "game/Game.hpp"
 #include "game/assets/AssetManager.hpp"
 #include "game/loop/MainLoop.hpp"
@@ -65,11 +66,14 @@ void MainLoop::operator()(Game& game) noexcept
     game.windowData.locationSize = glms_ivec2_mul(mapSize, tileSize);
 
     // Sprite example demo
-    const auto spriteTexture       = Assets->get<Texture2D>("Vortex.png");
+    auto spriteTexture       = Assets->get<Texture2D>("Vortex.png");
     auto       spriteVertexBuffers = game.glResources.getHandles(GlResourceManager::GLBuffer, 1);
     auto       spriteVertexArrays  = game.glResources.getHandles(GlResourceManager::GLVertexArray, 1);
 
     if (!spriteTexture || spriteVertexBuffers.empty() || spriteVertexArrays.empty())
+        return;
+
+    if (!spriteTexture->loadFromFile(FileProvider::findPathToFile("Vortex.png")))
         return;
 
     SpriteDataStorage spriteStorage;

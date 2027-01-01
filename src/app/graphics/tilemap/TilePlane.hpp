@@ -20,8 +20,8 @@ struct TilePlane
     {
         const void* indices; // offset in bytes
         uint32_t    count;   // number of indices
-        uint32_t    width;   // in tiles
-        uint32_t    height;  // in tiles
+        uint16_t    width;   // in tiles
+        uint16_t    height;  // in tiles
     };
 
     std::vector<Chunk> chunks;

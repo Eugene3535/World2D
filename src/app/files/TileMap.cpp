@@ -77,6 +77,9 @@ bool TileMap::loadTilesets(const void* rootNode, Data* data) noexcept
 
         auto& tileset = data->tilesets.emplace_back();
 
+        if (!tileset.source.loadFromFile(filePath))
+            return false;
+
         tileset.fileName = fileName;
         auto* tileCount  = tilesetNode->first_attribute("tilecount");
         auto* columns    = tilesetNode->first_attribute("columns");
@@ -86,9 +89,6 @@ bool TileMap::loadTilesets(const void* rootNode, Data* data) noexcept
         tileset.columns   = columns ? atoi(columns->value()) : 0;
         tileset.rows      = (!tileCount || !columns) ? 0 : tileset.tileCount / tileset.columns;
         tileset.firstGID  = firstGID ? atoi(firstGID->value()) : 0;
-
-        tileset.width  = tileset.columns * data->tileSize.x;
-        tileset.height = tileset.rows * data->tileSize.y;
 
         tilesetNode = tilesetNode->next_sibling("tileset");
     }

@@ -157,12 +157,12 @@ bool BinaryLoader::save(const BinaryLoader::Data& data) const noexcept
         plane.chunks   = static_cast<uint32_t>(data.background.chunks.size());
         plane.vertices = static_cast<uint32_t>(data.background.vertices.size());
         plane.indices  = static_cast<uint32_t>(data.background.indices.size());
-        plane.texture  = static_cast<uint32_t>(data.background.texture.size());
+        plane.texture  = static_cast<uint32_t>(data.background.textureName.size());
 
         if (!try_write_data<TilePlaneEntry>(&plane, 1, fp))
             return false;
 
-        if (!try_write_data<char>(data.background.texture.data(), data.background.texture.size(), fp))
+        if (!try_write_data<char>(data.background.textureName.data(), data.background.textureName.size(), fp))
             return false;
     }
 
@@ -193,12 +193,12 @@ bool BinaryLoader::save(const BinaryLoader::Data& data) const noexcept
         plane.chunks   = static_cast<uint32_t>(data.foreground.chunks.size());
         plane.vertices = static_cast<uint32_t>(data.foreground.vertices.size());
         plane.indices  = static_cast<uint32_t>(data.foreground.indices.size());
-        plane.texture  = static_cast<uint32_t>(data.foreground.texture.size());
+        plane.texture  = static_cast<uint32_t>(data.foreground.textureName.size());
 
         if (!try_write_data<TilePlaneEntry>(&plane, 1, fp))
             return false;
 
-        if (!try_write_data<char>(data.foreground.texture.data(), data.foreground.texture.size(), fp))
+        if (!try_write_data<char>(data.foreground.textureName.data(), data.foreground.textureName.size(), fp))
             return false;
 
         if (!write_large_binary_data(data.foreground, fp))
@@ -364,12 +364,12 @@ std::unique_ptr<BinaryLoader::Data> BinaryLoader::load() const noexcept
         return {};
 
     auto& background = binaryData->background;
-    background.texture.resize(plane.texture);
+    background.textureName.resize(plane.texture);
     background.chunks.resize(plane.chunks);
     background.vertices.resize(plane.vertices);
     background.indices.resize(plane.indices);
 
-    if (!try_read_data<char>(background.texture.data(), background.texture.size(), fp))
+    if (!try_read_data<char>(background.textureName.data(), background.textureName.size(), fp))
         return {};
 
     auto read_large_binary_data = [](Data::TilePlane& plane, FILE* fp) -> bool
@@ -400,12 +400,12 @@ std::unique_ptr<BinaryLoader::Data> BinaryLoader::load() const noexcept
             return {};
 
         auto& foreground = binaryData->foreground;
-        foreground.texture.resize(plane.texture);
+        foreground.textureName.resize(plane.texture);
         foreground.chunks.resize(plane.chunks);
         foreground.vertices.resize(plane.vertices);
         foreground.indices.resize(plane.indices);
 
-        if (!try_read_data<char>(foreground.texture.data(), foreground.texture.size(), fp))
+        if (!try_read_data<char>(foreground.textureName.data(), foreground.textureName.size(), fp))
             return {};
 
         if (!read_large_binary_data(foreground, fp))
