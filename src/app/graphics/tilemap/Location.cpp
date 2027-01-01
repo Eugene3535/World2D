@@ -18,9 +18,9 @@
 
 struct BufferData
 {
-    std::vector<float>    vertices;
-    std::vector<uint32_t> indices;
-    const void*           tileLayer{nullptr};
+    std::vector<float>      vertices;
+    std::vector<uint32_t>   indices;
+    const TmxLoader::Layer* tileLayer;
 };
 
 
@@ -381,7 +381,7 @@ bool Location::loadTextures(const TmxLoader& loader) noexcept
 void Location::createBufferData(TilePlane& plane, void* bufferData) noexcept
 {
     auto*       data  = static_cast<BufferData*>(bufferData);
-    const auto* layer = static_cast<const TmxLoader::Layer*>(data->tileLayer);
+    const auto* layer = data->tileLayer;
 
     std::span<const uint32_t> tiles   = layer->tiles;
     const auto*               tileset = layer->tileset;
@@ -391,7 +391,7 @@ void Location::createBufferData(TilePlane& plane, void* bufferData) noexcept
 
     const uint32_t tileCount = std::ranges::count_if(tiles, [](uint32_t n) { return n != 0; });
 
-    vertices.reserve(static_cast<size_t>(tileCount * 4));
+    vertices.reserve(static_cast<size_t>(tileCount * 16));
     indices.reserve(static_cast<size_t>(tileCount * 6));
 
     const vec2s ratio = {1.f / static_cast<float>(tileset->width), 1.f / static_cast<float>(tileset->height)};
@@ -511,7 +511,7 @@ void Location::loadGraphics(const TmxLoader& loader) noexcept
 
     { // Background tile plane
         BufferData data;
-        data.tileLayer = static_cast<const void*>(&layers.front());
+        data.tileLayer = &layers.front();
         createBufferData(m_background, static_cast<void*>(&data));
 
         std::span<const float>    vertices = data.vertices;
@@ -531,7 +531,7 @@ void Location::loadGraphics(const TmxLoader& loader) noexcept
     if (layers.size() > 1) // Foreground tile plane
     {
         BufferData data;
-        data.tileLayer = static_cast<const void*>(&layers.back());
+        data.tileLayer = &layers.back();
         createBufferData(m_foreground, static_cast<void*>(&data));
 
         std::span<const float>    vertices = data.vertices;

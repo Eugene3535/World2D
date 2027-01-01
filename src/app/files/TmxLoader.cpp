@@ -63,12 +63,12 @@ bool TmxLoader::loadTilesets(const void* rootNode) noexcept
 
     while (tilesetNode)
     {
-        auto* imageNode = tilesetNode->first_node("image");
+        const auto* imageNode = tilesetNode->first_node("image");
 
         if (!imageNode)
             continue;
 
-        auto* source = imageNode->first_attribute("source");
+        const auto* source = imageNode->first_attribute("source");
 
         if (!source)
             continue;
@@ -117,7 +117,7 @@ bool TmxLoader::loadTileLayers(const void* rootNode) noexcept
 
         auto& layer = layers.emplace_back();
 
-        if (auto* name = layerNode->first_attribute("name"); name)
+        if (const auto* name = layerNode->first_attribute("name"); name)
             layer.name = std::string(name->value(), name->value_size());
 
         const auto    tileRange = std::minmax_element(tileNums.begin(), tileNums.end());
