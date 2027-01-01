@@ -4,7 +4,7 @@
 #include "game/ui/HeadUpDisplay.hpp"
 #include "game/window/WindowData.hpp"
 #include "graphics/camera/View.hpp"
-#include "graphics/tilemap/Location.hpp"
+#include "graphics/location/Location.hpp"
 
 
 #define SCREEN_MARGIN   150

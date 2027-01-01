@@ -3,7 +3,7 @@
 #include <span>
 
 #include "files/TileMap.hpp"
-#include "graphics/tilemap/TilePlane.hpp"
+#include "graphics/location/TilePlane.hpp"
 #include "graphics/transform/Transform2D.hpp"
 
 

@@ -1,7 +1,7 @@
 #pragma once
 
+#include "graphics/location/TilePlane.hpp"
 #include "graphics/render/Drawable.hpp"
-#include "graphics/tilemap/TilePlane.hpp"
 
 
 class ChunkRenderer : public Drawable

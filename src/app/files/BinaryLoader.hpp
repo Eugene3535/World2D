@@ -16,8 +16,8 @@ public:
             {
                 uint64_t offset; // offset in bytes in EBO (const void* indices)
                 uint32_t count;  // number of indices
-                uint32_t width;  // in tiles
-                uint32_t height; // in tiles
+                uint16_t width;  // in tiles
+                uint16_t height; // in tiles
             };
 
             std::string           textureName;

@@ -9,7 +9,6 @@
 #include "files/TileMap.hpp"
 
 
-
 std::unique_ptr<TileMap::Data> TileMap::loadFromFile(const std::filesystem::path& filePath) noexcept
 {
     std::error_code ec;
@@ -17,7 +16,7 @@ std::unique_ptr<TileMap::Data> TileMap::loadFromFile(const std::filesystem::path
     if (!std::filesystem::exists(filePath, ec))
         return nullptr;
 
-    auto data = std::make_unique<TileMap::Data>();
+    auto data  = std::make_unique<TileMap::Data>();
     data->name = filePath.stem().string();
 
     auto                 document = std::make_unique<rapidxml::xml_document<char>>();
@@ -101,7 +100,7 @@ bool TileMap::loadTileLayers(const void* rootNode, Data* data) noexcept
 {
     const auto* mapNode   = static_cast<const rapidxml::xml_node<char>*>(rootNode);
     const auto* layerNode = mapNode->first_node("layer");
-    auto& tilesets = data->tilesets;
+    auto&       tilesets  = data->tilesets;
 
     while (layerNode)
     {

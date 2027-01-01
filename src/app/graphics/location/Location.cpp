@@ -6,13 +6,13 @@
 
 #include <glad/glad.h>
 
-#include "files/FileProvider.hpp"
 #include "files/BinaryLoader.hpp"
+#include "files/FileProvider.hpp"
 #include "files/Shader.hpp"
 #include "game/assets/AssetManager.hpp"
+#include "graphics/location/Location.hpp"
 #include "graphics/resources/GlResourceManager.hpp"
 #include "graphics/texture/Texture2D.hpp"
-#include "graphics/tilemap/Location.hpp"
 #include "graphics/vao/VertexBufferLayout.hpp"
 
 
@@ -51,7 +51,7 @@ bool Location::open() noexcept
     std::error_code ec;
 
     std::string fileName = m_name + ".bin";
-    const auto binFile = FileProvider::findPathToFile(fileName);
+    const auto  binFile  = FileProvider::findPathToFile(fileName);
 
     if (fs::exists(binFile, ec))
     {
@@ -65,7 +65,7 @@ bool Location::open() noexcept
     const auto tmxFile = FileProvider::findPathToFile(fileName);
 
     TileMap loader;
-    auto tilemap = loader.loadFromFile(tmxFile);
+    auto    tilemap = loader.loadFromFile(tmxFile);
 
     if (!tilemap)
         return false;
@@ -165,7 +165,7 @@ bool Location::openFromFile(const std::string& fileName) noexcept
             m_foreground.textureName = binaryData->foreground.textureName;
 
             if (!foreground->loadFromFile(FileProvider::findPathToFile(binaryData->foreground.textureName)))
-                return false;  
+                return false;
         }
     }
 
@@ -291,8 +291,8 @@ bool Location::saveToFile(const BinaryLoader* saver) noexcept
 
     BinaryLoader::Data data;
 
-    data.mapSize            = m_mapSize;
-    data.tileSize           = m_tileSize;
+    data.mapSize                = m_mapSize;
+    data.tileSize               = m_tileSize;
     data.background.textureName = m_background.textureName;
     data.foreground.textureName = m_foreground.textureName;
 

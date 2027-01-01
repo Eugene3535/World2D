@@ -14,8 +14,8 @@
 #include "game/ui/HeadUpDisplay.hpp"
 #include "game/window/MainWindow.hpp"
 #include "graphics/camera/View.hpp"
+#include "graphics/location/Location.hpp"
 #include "graphics/render/ChunkRenderer.hpp"
-#include "graphics/tilemap/Location.hpp"
 
 // just for sprite example
 #include "graphics/animation/sprites/Sprite.hpp"
@@ -67,10 +67,10 @@ void MainLoop::operator()(Game& game) noexcept
 
     // Sprite example demo
     auto spriteTexture       = Assets->get<Texture2D>("Vortex.png");
-    auto       spriteVertexBuffers = game.glResources.getHandles(GlResourceManager::GLBuffer, 1);
-    auto       spriteVertexArrays  = game.glResources.getHandles(GlResourceManager::GLVertexArray, 1);
+    auto spriteVertexBuffers = game.glResources.getHandles(GlResourceManager::GLBuffer, 1);
+    auto spriteVertexArrays  = game.glResources.getHandles(GlResourceManager::GLVertexArray, 1);
 
-    if (!spriteTexture || spriteVertexBuffers.empty() || spriteVertexArrays.empty())
+    if (!spriteTexture.has_value() || spriteVertexBuffers.empty() || spriteVertexArrays.empty())
         return;
 
     if (!spriteTexture->loadFromFile(FileProvider::findPathToFile("Vortex.png")))
