@@ -8,7 +8,6 @@
 
 #include "files/BinaryLoader.hpp"
 #include "files/Shader.hpp"
-#include "files/TmxLoader.hpp"
 #include "game/assets/AssetManager.hpp"
 #include "graphics/resources/GlResourceManager.hpp"
 #include "graphics/texture/Texture2D.hpp"
@@ -18,9 +17,9 @@
 
 struct BufferData
 {
-    std::vector<float>      vertices;
-    std::vector<uint32_t>   indices;
-    const TmxLoader::Layer* tileLayer;
+    std::vector<float>    vertices;
+    std::vector<uint32_t> indices;
+    const TileMap::Layer* tileLayer;
 };
 
 
@@ -51,7 +50,7 @@ bool Location::open() noexcept
     std::error_code ec;
 
     std::string fileName = m_name + ".bin";
-    auto        binFile  = FileProvider::findPathToFile(fileName);
+    const auto binFile = FileProvider::findPathToFile(fileName);
 
     if (fs::exists(binFile, ec))
     {
@@ -62,19 +61,22 @@ bool Location::open() noexcept
     if (const size_t dot = fileName.rfind('.'); dot != std::string::npos)
         fileName.replace(dot + 1, fileName.size() - dot - 1, "tmx");
 
-    TmxLoader tmxLoader;
+    const auto tmxFile = FileProvider::findPathToFile(fileName);
 
-    if (!tmxLoader.loadFromFile(fileName))
+    TileMap loader;
+    auto tilemap = loader.loadFromFile(tmxFile);
+
+    if (!tilemap)
         return false;
 
-    m_mapSize  = tmxLoader.mapSize;
-    m_tileSize = tmxLoader.tileSize;
+    m_mapSize  = tilemap->mapSize;
+    m_tileSize = tilemap->tileSize;
 
-    if (!loadTextures(tmxLoader))
+    if (!loadTextures(tilemap.get()))
         return false;
 
-    loadGraphics(tmxLoader);
-    m_objects.swap(tmxLoader.objects);
+    loadGraphics(tilemap.get());
+    m_objects.swap(tilemap->objects);
 
     return m_isLoaded;
 }
@@ -115,7 +117,7 @@ ivec2s Location::getTileSize() const noexcept
 }
 
 
-std::span<TmxLoader::Object> Location::getObjects() noexcept
+std::span<TileMap::Object> Location::getObjects() noexcept
 {
     return m_objects;
 }
@@ -343,36 +345,36 @@ bool Location::saveToFile(const BinaryLoader* saver) noexcept
 }
 
 
-bool Location::loadTextures(const TmxLoader& loader) noexcept
+bool Location::loadTextures(const TileMap::Data* data) noexcept
 {
-    const auto& tileLayers = loader.layers;
+    const auto& tileLayers = data->layers;
 
     auto planeB = std::find_if(tileLayers.begin(),
                                tileLayers.end(),
-                               [](const TmxLoader::Layer& plane) -> bool { return plane.name == "Background"; });
+                               [](const TileMap::Layer& plane) -> bool { return plane.name == "Background"; });
 
     auto planeA = std::find_if(tileLayers.begin(),
                                tileLayers.end(),
-                               [](const TmxLoader::Layer& plane) -> bool { return plane.name == "Foreground"; });
+                               [](const TileMap::Layer& plane) -> bool { return plane.name == "Foreground"; });
 
     if (planeB == tileLayers.end()) // At least one tile layer must exist.
         return false;
 
-    Texture2D* background = Assets->get<Texture2D>(planeB->tileset->filename);
+    Texture2D* background = Assets->get<Texture2D>(planeB->tileset->fileName);
 
     if (!background)
         return false;
 
     m_background.texture     = background->getHandle();
-    m_background.textureName = planeB->tileset->filename;
+    m_background.textureName = planeB->tileset->fileName;
 
-    Texture2D* foreground = Assets->get<Texture2D>(planeA->tileset->filename);
+    Texture2D* foreground = Assets->get<Texture2D>(planeA->tileset->fileName);
 
     if (!foreground)
         return false;
 
     m_foreground.texture     = foreground->getHandle();
-    m_background.textureName = planeA->tileset->filename;
+    m_background.textureName = planeA->tileset->fileName;
 
     return true;
 }
@@ -497,11 +499,11 @@ void Location::createBufferData(TilePlane& plane, void* bufferData) noexcept
 }
 
 
-void Location::loadGraphics(const TmxLoader& loader) noexcept
+void Location::loadGraphics(const TileMap::Data* data) noexcept
 {
     auto glResources = Assets->getResourceManager();
 
-    const auto& layers  = loader.layers;
+    const auto& layers  = data->layers;
     auto        buffers = glResources->getHandles(GlResourceManager::GLBuffer, 4);
 
     m_background.VBO = buffers[0];

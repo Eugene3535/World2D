@@ -6,29 +6,24 @@
 #include "RapidXML/rapidxml_utils.hpp"
 
 #include "files/FileProvider.hpp"
-#include "files/TmxLoader.hpp"
+#include "files/TileMap.hpp"
 
 
-bool TmxLoader::loadFromFile(const std::string& filename) noexcept
+
+std::unique_ptr<TileMap::Data> TileMap::loadFromFile(const std::filesystem::path& filePath) noexcept
 {
-    const auto filepath = FileProvider::findPathToFile(filename);
+    std::error_code ec;
 
-    if (!std::filesystem::exists(filepath))
-        return false;
+    if (!std::filesystem::exists(filePath, ec))
+        return nullptr;
 
-    const size_t dot = filename.rfind('.');
-    name             = (dot == std::string::npos) ? filename : filename.substr(0, dot);
+    auto data = std::make_unique<TileMap::Data>();
+    data->name = filePath.stem().string();
 
     auto                 document = std::make_unique<rapidxml::xml_document<char>>();
-    rapidxml::file<char> xmlFile(filepath.string().c_str());
+    rapidxml::file<char> xmlFile(filePath.string().c_str());
     document->parse<0>(xmlFile.data());
     const auto* mapNode = document->first_node("map");
-
-    if (!layers.empty())
-        layers.clear();
-
-    if (!objects.empty())
-        objects.clear();
 
     const auto* mapW  = mapNode->first_attribute("width");
     const auto* mapH  = mapNode->first_attribute("height");
@@ -40,23 +35,23 @@ bool TmxLoader::loadFromFile(const std::string& filename) noexcept
     const int32_t tileWidth  = tileW ? std::atoi(tileW->value()) : 0;
     const int32_t tileHeight = tileH ? std::atoi(tileH->value()) : 0;
 
-    mapSize  = {mapWidth, mapHeight};
-    tileSize = {tileWidth, tileHeight};
+    data->mapSize  = {mapWidth, mapHeight};
+    data->tileSize = {tileWidth, tileHeight};
 
-    if (!loadTilesets(static_cast<const void*>(mapNode)))
-        return false;
+    if (!loadTilesets(static_cast<const void*>(mapNode), data.get()))
+        return nullptr;
 
-    if (!loadTileLayers(static_cast<const void*>(mapNode)))
-        return false;
+    if (!loadTileLayers(static_cast<const void*>(mapNode), data.get()))
+        return nullptr;
 
-    if (!loadObjects(static_cast<const void*>(mapNode)))
-        return false;
+    if (!loadObjects(static_cast<const void*>(mapNode), data.get()))
+        return nullptr;
 
-    return true;
+    return data;
 }
 
 
-bool TmxLoader::loadTilesets(const void* rootNode) noexcept
+bool TileMap::loadTilesets(const void* rootNode, Data* data) noexcept
 {
     const auto* mapNode     = static_cast<const rapidxml::xml_node<char>*>(rootNode);
     auto*       tilesetNode = mapNode->first_node("tileset");
@@ -73,16 +68,16 @@ bool TmxLoader::loadTilesets(const void* rootNode) noexcept
         if (!source)
             continue;
 
-        const auto      filename = std::filesystem::path(source->value()).filename().string();
-        const auto      filepath = FileProvider::findPathToFile(filename);
+        const auto      fileName = std::filesystem::path(source->value()).filename().string();
+        const auto      filePath = FileProvider::findPathToFile(fileName);
         std::error_code ec;
 
-        if (!std::filesystem::exists(filepath, ec))
+        if (!std::filesystem::exists(filePath, ec))
             return false;
 
-        auto& tileset = tilesets.emplace_back();
+        auto& tileset = data->tilesets.emplace_back();
 
-        tileset.filename = filename;
+        tileset.fileName = fileName;
         auto* tileCount  = tilesetNode->first_attribute("tilecount");
         auto* columns    = tilesetNode->first_attribute("columns");
         auto* firstGID   = tilesetNode->first_attribute("firstgid");
@@ -92,20 +87,21 @@ bool TmxLoader::loadTilesets(const void* rootNode) noexcept
         tileset.rows      = (!tileCount || !columns) ? 0 : tileset.tileCount / tileset.columns;
         tileset.firstGID  = firstGID ? atoi(firstGID->value()) : 0;
 
-        tileset.width  = tileset.columns * tileSize.x;
-        tileset.height = tileset.rows * tileSize.y;
+        tileset.width  = tileset.columns * data->tileSize.x;
+        tileset.height = tileset.rows * data->tileSize.y;
 
         tilesetNode = tilesetNode->next_sibling("tileset");
     }
 
-    return (!tilesets.empty());
+    return (!data->tilesets.empty());
 }
 
 
-bool TmxLoader::loadTileLayers(const void* rootNode) noexcept
+bool TileMap::loadTileLayers(const void* rootNode, Data* data) noexcept
 {
     const auto* mapNode   = static_cast<const rapidxml::xml_node<char>*>(rootNode);
     const auto* layerNode = mapNode->first_node("layer");
+    auto& tilesets = data->tilesets;
 
     while (layerNode)
     {
@@ -115,7 +111,7 @@ bool TmxLoader::loadTileLayers(const void* rootNode) noexcept
         if (tileNums.empty())
             return false;
 
-        auto& layer = layers.emplace_back();
+        auto& layer = data->layers.emplace_back();
 
         if (const auto* name = layerNode->first_attribute("name"); name)
             layer.name = std::string(name->value(), name->value_size());
@@ -126,7 +122,7 @@ bool TmxLoader::loadTileLayers(const void* rootNode) noexcept
 
         auto currentTileset = std::find_if(tilesets.begin(),
                                            tilesets.end(),
-                                           [minTile, maxTile](const TmxLoader::Tileset& ts)
+                                           [minTile, maxTile](const TileMap::Tileset& ts)
                                            {
                                                return minTile >= (ts.firstGID - 1) &&
                                                       maxTile <= (ts.firstGID + ts.tileCount);
@@ -141,21 +137,21 @@ bool TmxLoader::loadTileLayers(const void* rootNode) noexcept
         layerNode = layerNode->next_sibling("layer");
     }
 
-    return (!layers.empty());
+    return (!data->layers.empty());
 }
 
 
-bool TmxLoader::loadObjects(const void* rootNode) noexcept
+bool TileMap::loadObjects(const void* rootNode, Data* data) noexcept
 {
     const auto* mapNode = static_cast<const rapidxml::xml_node<char>*>(rootNode);
 
-    for (auto* objectGroupNode = mapNode->first_node("objectgroup"); objectGroupNode != nullptr;
-         objectGroupNode       = objectGroupNode->next_sibling("objectgroup"))
+    for (const auto* objectGroupNode = mapNode->first_node("objectgroup"); objectGroupNode != nullptr;
+         objectGroupNode             = objectGroupNode->next_sibling("objectgroup"))
     {
-        for (auto* objectNode = objectGroupNode->first_node("object"); objectNode != nullptr;
-             objectNode       = objectNode->next_sibling("object"))
+        for (const auto* objectNode = objectGroupNode->first_node("object"); objectNode != nullptr;
+             objectNode             = objectNode->next_sibling("object"))
         {
-            auto& object = objects.emplace_back();
+            auto& object = data->objects.emplace_back();
 
             for (auto attribute = objectNode->first_attribute(); attribute != nullptr;
                  attribute      = attribute->next_attribute())
@@ -163,26 +159,23 @@ bool TmxLoader::loadObjects(const void* rootNode) noexcept
                 if (strcmp(attribute->name(), "x") == 0)
                 {
                     object.position.x = atoi(attribute->value());
-                    continue;
                 }
-                if (strcmp(attribute->name(), "y") == 0)
+                else if (strcmp(attribute->name(), "y") == 0)
                 {
                     object.position.y = atoi(attribute->value());
-                    continue;
                 }
-                if (strcmp(attribute->name(), "width") == 0)
+                else if (strcmp(attribute->name(), "width") == 0)
                 {
                     object.size.x = atoi(attribute->value());
-                    continue;
                 }
-                if (strcmp(attribute->name(), "height") == 0)
+                else if (strcmp(attribute->name(), "height") == 0)
                 {
                     object.size.y = atoi(attribute->value());
-                    continue;
                 }
+
                 if (strcmp(attribute->name(), "name") == 0)
                     object.name = {attribute->value(), attribute->value_size()};
-                if (strcmp(attribute->name(), "class") == 0)
+                else if (strcmp(attribute->name(), "class") == 0)
                     object.type = {attribute->value(), attribute->value_size()};
             }
 
@@ -196,15 +189,13 @@ bool TmxLoader::loadObjects(const void* rootNode) noexcept
                     std::string_view type;
                     std::string_view value;
 
-                    for (auto* attribute = propertyNode->first_attribute(); attribute;
-                         attribute       = attribute->next_attribute())
+                    for (const auto* attribute = propertyNode->first_attribute(); attribute;
+                         attribute             = attribute->next_attribute())
                     {
                         if (strcmp(attribute->name(), "name") == 0)
                             property.name = {attribute->value(), attribute->value_size()};
-
                         else if (strcmp(attribute->name(), "type") == 0)
                             type = {attribute->value(), attribute->value_size()};
-
                         else if (strcmp(attribute->name(), "value") == 0)
                             value = {attribute->value(), attribute->value_size()};
                     }
@@ -234,11 +225,11 @@ bool TmxLoader::loadObjects(const void* rootNode) noexcept
         }
     }
 
-    return (!objects.empty());
+    return (!data->objects.empty());
 }
 
 
-std::vector<uint32_t> TmxLoader::parseCSV(const void* node) noexcept
+std::vector<uint32_t> TileMap::parseCSV(const void* node) noexcept
 {
     const auto*      dataNode = static_cast<const rapidxml::xml_node<char>*>(node);
     std::string_view csv(dataNode->value(), dataNode->value_size());
