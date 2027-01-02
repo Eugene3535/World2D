@@ -12,7 +12,6 @@ extern "C"
 #include "game/context/Context.hpp"
 #include "game/loop/MainLoop.hpp"
 #include "game/window/MainWindow.hpp"
-#include "game/window/WindowData.hpp"
 
 
 int main(int argc, char* argv[])
